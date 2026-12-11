@@ -1,0 +1,52 @@
+[project]
+name = "cascade-forensics"
+version = "0.1.0"
+description = "Evidence-first investigation of multi-agent execution traces"
+readme = "README.md"
+license = "MIT"
+authors = [{name = "Rana Jahanzaib"}]
+requires-python = ">=3.12"
+keywords = ["multi-agent", "observability", "trace-analysis", "forensics"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Environment :: Web Environment",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+    "fastapi",
+    "networkx",
+    "opentelemetry-exporter-otlp-proto-http",
+    "opentelemetry-instrumentation-fastapi",
+    "opentelemetry-sdk",
+    "polars",
+    "python-multipart>=0.0.34",
+    "pydantic>=2",
+    "uvicorn[standard]",
+]
+
+[project.scripts]
+cascade = "cascade.cli:main"
+
+[project.urls]
+Repository = "https://github.com/ranajahanzaib/agent-failure-attribution-engine"
+Issues = "https://github.com/ranajahanzaib/agent-failure-attribution-engine/issues"
+
+[tool.uv]
+package = true
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["cascade*", "integrations*"]
+
+[tool.setuptools.package-data]
+cascade = ["data/*.jsonl"]
+"integrations.langgraph" = ["example-stream.json"]

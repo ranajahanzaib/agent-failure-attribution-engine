@@ -1,0 +1,11 @@
+{
+  "name": "cascade-forensics",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "pnpm --filter @cascade/web dev",
+    "build": "pnpm --filter @cascade/web build",
+    "lint": "pnpm --filter @cascade/web lint",
+    "test:e2e": "pnpm --filter @cascade/web test:e2e"
+  }
+}
