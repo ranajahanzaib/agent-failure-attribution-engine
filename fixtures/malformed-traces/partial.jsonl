@@ -1,0 +1,3 @@
+{"schemaVersion":"1.0","traceId":"partial-demo","eventId":"p01","stepIndex":1,"agentId":"worker","agentName":"Worker","eventType":"message","output":"A partial run record is available.","status":"unknown"}
+{"eventId": this is intentionally malformed JSONL
+{"schemaVersion":"1.0","traceId":"partial-demo","eventId":"p03","stepIndex":3,"agentId":"worker","agentName":"Worker","eventType":"unknown_vendor_event","output":"Unsupported type remains preserved as unknown.","status":"unknown"}
