@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ranajahanzaib/agent-failure-attribution-engine/blob/main/schemas/trace-event.schema.json",
+  "title": "Cascade Trace Event",
+  "type": "object",
+  "required": ["schemaVersion", "traceId", "eventId", "stepIndex", "agentId", "eventType"],
+  "properties": {
+    "schemaVersion": {"type":"string"}, "traceId":{"type":"string"}, "eventId":{"type":"string"},
+    "stepIndex":{"type":"integer","minimum":0}, "parentEventId":{"type":["string","null"]},
+    "dependencyEventIds":{"type":"array","items":{"type":"string"}}, "timestamp":{"type":"string","format":"date-time"},
+    "durationMs":{"type":"number","minimum":0}, "agentId":{"type":"string"}, "agentName":{"type":"string"},
+    "agentRole":{"type":"string"}, "model":{"type":"string"},
+    "eventType":{"enum":["agent_started","agent_completed","message","handoff","planning","tool_call","tool_result","state_update","routing_decision","verification","error","retry","termination","unknown"]},
+    "recipientAgentIds":{"type":"array","items":{"type":"string"}}, "input":{}, "output":{}, "observedContext":{}, "stateBefore":{}, "stateAfter":{},
+    "toolName":{"type":"string"}, "toolCallId":{"type":"string"}, "status":{"enum":["success","failure","pending","unknown"]},
+    "usage":{"type":"object","properties":{"inputTokens":{"type":"integer","minimum":0},"outputTokens":{"type":"integer","minimum":0},"cost":{"type":"number","minimum":0},"currency":{"type":"string"}},"additionalProperties":true},
+    "provenance":{"type":"object","properties":{"adapter":{"type":"string"},"sourceEventId":{"type":"string"},"sourceFile":{"type":"string"},"sourceLine":{"type":"integer"},"contentHash":{"type":"string"},"traceContentHash":{"type":"string"},"importFileName":{"type":"string"}},"additionalProperties":true},
+    "metadata":{"type":"object","properties":{
+      "taskSpecViolation":{"type":"boolean"},"roleSpecViolation":{"type":"boolean"},
+      "missingContextEventIds":{"type":"array","items":{"type":"string"}},
+      "terminationConditionMet":{"type":"boolean"},"conversationResetDespiteContinuity":{"type":"boolean"},
+      "actedOnUnresolvedAmbiguity":{"type":"boolean"},"requestedTaskId":{"type":"string"},"executedTaskId":{"type":"string"},
+      "requiredFacts":{"type":"array","items":{"type":"string"}},"providedFacts":{"type":"array","items":{"type":"string"}},
+      "correctionIgnored":{"type":"boolean"},"declaredDecision":{"type":"string"},"actionTaken":{"type":"string"},
+      "terminatedBeforeCompletion":{"type":"boolean"},
+      "cascade":{"type":"object","properties":{
+        "introducesError":{"type":"boolean"},"errorOriginEventId":{"type":"string"},"propagatesFromEventId":{"type":"string"},
+        "detectsErrorOriginIds":{"type":"array","items":{"type":"string"}},
+        "recoversErrorOriginIds":{"type":"array","items":{"type":"string"}},"recoveryVerified":{"type":"boolean"},
+        "reachesOutcomeOriginIds":{"type":"array","items":{"type":"string"}}
+      },"additionalProperties":true}
+    },"additionalProperties":true}
+  },
+  "additionalProperties":true
+}
