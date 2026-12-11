@@ -58,10 +58,7 @@ representative at an online or offline event.
 
 ## Enforcement
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement at
-[INSERT CONTACT METHOD].
-All complaints will be reviewed and investigated promptly and fairly.
+To report a conduct concern, open an issue in this repository with the title “Code of Conduct report” and ask the maintainers to contact you. Do not include personal or sensitive details in the public issue. Reports will be reviewed fairly and as privately as the available GitHub tools allow.
 
 All community leaders are obligated to respect the privacy and security of the
 reporter of any incident.

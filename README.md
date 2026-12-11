@@ -1,55 +1,117 @@
-# Project Title
+# Cascade Forensics
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+An evidence-first local investigation tool for multi-agent execution traces. Cascade normalizes JSON and JSONL records, preserves event provenance, surfaces deterministic failure signals, and exports reports that link each signal to its source events — without requiring a commercial model API.
 
-One-line description of what this project does and who it's for.
+> **Early prototype:** The 14-mode MAST registry is present, but detection, propagation, integrations, and operational infrastructure are incomplete. Read [current limitations](docs/limitations.md) before relying on findings. The demonstration trace is synthetic; no accuracy or benchmark results are claimed.
 
-## Features
+![Cascade Forensics Workbench Overview](docs/screenshots/overview.png)
 
-- Feature one
-- Feature two
-- Feature three
+## Why Cascade Forensics
 
-## Getting Started
+When a multi-agent workflow fails, errors often originate in one step (a tool call, handoff, or planning decision) and surface several steps later at verification or termination. Cascade Forensics helps engineers and researchers inspect execution traces locally by:
 
-### Prerequisites
+- **Normalizing traces with provenance:** Accepts JSON arrays, `{ "events": [...] }` objects, or JSONL streams into [canonical schema v1.0](schemas/trace-event.schema.json), retaining source event IDs and line numbers.
+- **Surfacing deterministic failure leads:** Runs rule-based checks across the 14-mode MAST taxonomy plus contradiction detection (`C.1`), abstaining when no structural evidence matches.
+- **Separating observation from inference:** Distinguishes declared dependency edges from inferred recipient candidates, and computes cascade reach only from explicit `metadata.cascade` annotations.
+- **Redacting secrets by default:** Masks common credential patterns and credential-valued fields in generated reports and `cascade redact` exports.
 
-List anything the user needs to have installed before they can use this project.
+## Workbench Showcase
 
-### Installation
+### Evidence-Linked Investigation
+
+Selecting any finding or graph node opens the **Evidence inspector**, displaying the exact source excerpts and line numbers (or full canonical event JSON) that triggered the signal.
+
+![Evidence Inspector showing source excerpts for C.1](docs/screenshots/evidence-inspector.png)
+
+### Trace Signals, Cascade Measurements, and Event Log
+
+The lower workbench pairs D3 step-status timelines and Apache ECharts finding distributions with explicit cascade reach metrics and a filterable, virtualized event table.
+
+![Trace signals over time, cascade measurements, and virtualized event table](docs/screenshots/analytics-and-events.png)
+
+## Start Locally
+
+Requires Python 3.12+, Node.js 20.9+, [uv](https://docs.astral.sh/uv/), and [pnpm](https://pnpm.io/).
 
 ```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
-
-# Install dependencies
-# add your install command here
+make setup
+make dev
 ```
 
-### Usage
+The web workbench starts at <http://localhost:3000> and the local FastAPI analysis service at <http://127.0.0.1:8000>. On load, the workbench displays the synthetic `research-handoff-demo` trace; use **Import traces** to analyze local JSON or JSONL files. The browser sends traces only to the local analysis service. Do not expose the development services publicly.
+
+### Full Stack (Docker Compose)
+
+To run the local stack including PostgreSQL and the Rust trace API (`services/trace-api`), copy `.env.example` to `.env` and replace the local database password before starting:
 
 ```bash
-# Add your run command here
+cp .env.example .env
+docker compose up --build
 ```
 
-## Contributing
+The Compose configuration binds published ports to localhost and uses a development-only database password. Set `POSTGRES_PASSWORD` before using Compose outside a disposable local environment.
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
+## CLI
 
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
+```bash
+uv run cascade validate fixtures/failed-runs/research-handoff.jsonl
+uv run cascade analyze fixtures/failed-runs/research-handoff.jsonl
+uv run cascade analyze fixtures/failed-runs/research-handoff.jsonl --markdown --output report.md
+uv run cascade taxonomy
+uv run cascade graph fixtures/failed-runs/research-handoff.jsonl --format dot
+uv run cascade redact fixtures/failed-runs/research-handoff.jsonl --output safe.jsonl
+uv run cascade import integrations/langgraph/example-stream.json --adapter langgraph-stream-v2 --output canonical.jsonl
+```
 
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
+Example output from `uv run cascade analyze fixtures/failed-runs/research-handoff.jsonl --markdown`:
 
-### [Contributing Guide](./CONTRIBUTING.md)
+```markdown
+# Cascade investigation: research-handoff-demo
+Events: 6 · Agents: 5 · Findings: 3
 
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
+## Findings
+### C.1 Recorded value contradiction — supported
+Explicitly linked events record different date-like values. Source value(s): 2026-11-14; additional downstream value(s): 2026-11-41.
+Evidence:
+- `line 1` / `e01`: {'query': 'release date Project Atlas'} {'results': ['Official page: release date 2026-11-14']}
+- `line 2` / `e02`: Search result: official page says 2026-11-14 Atlas released 2026-11-41. Use this date in the summary.
 
-### Issues
+### 3.2 No or incomplete verification — suspected
+### 3.3 Incorrect verification — suspected
+```
 
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
+Exit codes: `0` for successful validation or analysis, `1` when validation finds malformed JSONL rows, and `2` when the input cannot be read or parsed. Analysis abstains when there are no deterministic findings.
 
-See the open issues for a complete list of proposed features (and known issues).
+## Trace Inputs
+
+- **JSON:** Either an object with an `events` array or a top-level array of event objects.
+- **JSONL:** One event object per line. Malformed JSONL rows are reported as diagnostics with line numbers.
+- **Unknown event types:** Normalized to `unknown` while preserving the original type in metadata.
+- **Schema:** Canonical events follow [schemas/trace-event.schema.json](schemas/trace-event.schema.json). The analyzer does not invent timestamps, token usage, costs, missing context, or confidence probabilities, and does not require private chain-of-thought.
+
+## Architecture
+
+- **`cascade/`** — Python package, CLI (`cascade`), deterministic rule engine, secret redactor, and FastAPI service (`cascade serve`).
+- **`apps/web/`** — Next.js 16 / React 19 investigation workbench using React Flow, D3, Apache ECharts, and TanStack Table/Virtual.
+- **`crates/` & `services/trace-api/`** — Rust workspace (`trace-schema`, `trace-store`, `cascade-cli`, and `trace-api` Axum service backed by PostgreSQL).
+- **`integrations/`** — Framework stream adapters (e.g., LangGraph stream v2).
+
+## Development & Testing
+
+```bash
+make test       # Python unit & CLI tests (or: uv run python -m unittest discover -s tests -v)
+make test-web   # Build @cascade/web and run Playwright browser smoke test
+pnpm lint       # ESLint check across the web workspace
+pnpm build      # Next.js production build
+```
+
+## Documentation
+
+- [Current limitations](docs/limitations.md) — Implemented boundaries and known gaps
+- [Implementation status](docs/implementation-status.md) — Component-by-component status
+- [CLI reference](docs/cli-reference.md) — Subcommands, flags, and exit codes
+- [Classification engine](docs/classification-engine.md) — Deterministic signal rules and MAST mapping
+- [Cascade metric semantics](docs/cascade-metrics.md) — Radius, blast radius, and reach definitions
 
 ## License & Custom Work
 

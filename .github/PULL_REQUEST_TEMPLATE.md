@@ -1,6 +1,6 @@
 Fixes #<issue_number_goes_here>
 
-> It's a good idea to open an issue first for discussion.
+For substantial changes, discuss the proposal in an issue before implementation.
 
 **Description**
 A brief summary of what this PR does and why.

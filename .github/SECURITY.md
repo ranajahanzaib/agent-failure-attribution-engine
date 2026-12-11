@@ -1,9 +1,9 @@
-# Security Policy
+# Security policy
 
-## Reporting a Vulnerability
+Cascade traces can contain credentials, personal data, or proprietary prompts. The local development service binds to `127.0.0.1`, accepts uploads up to 25 MiB each and 20 files per request, parses them in temporary files, and removes those files after the request. It has no authentication, workspace separation, rate limiting, durable deletion controls, or complete secret or personal-data scanner. Do not expose it to a network or use it as a production service.
 
-Please do not report security vulnerabilities through public GitHub issues.
+Reports redact common credential formats and values in credential-named fields. Redaction is best effort and cannot guarantee that every secret or personal identifier is removed. Review output before sharing it.
 
-Instead, report them via GitHub's private [Security Advisories](../../security/advisories/new) feature. Include as much detail as possible: a description of the issue, steps to reproduce, and potential impact.
+## Reporting a vulnerability
 
-You can expect an acknowledgment within 48 hours and a resolution timeline once the issue is confirmed.
+Please do not report vulnerabilities through public issues. Use [GitHub private vulnerability reporting](https://github.com/ranajahanzaib/agent-failure-attribution-engine/security/advisories/new) and include a description, reproduction steps, and potential impact. Do not attach real traces unless they have been reviewed and scrubbed.
