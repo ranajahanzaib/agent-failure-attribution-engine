@@ -1,4 +1,4 @@
-name: CI
+name: Cascade checks
 
 on:
   push:
@@ -7,27 +7,89 @@ on:
     branches: [main]
 
 jobs:
-  build:
+  python:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13", "3.14"]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Python
+        uses: actions/setup-python@v7
         with:
-          node-version: 20
+          python-version: ${{ matrix.python-version }}
 
-      # Uncomment and adjust the steps below to match your project's setup
+      - name: Install uv
+        run: python -m pip install --upgrade uv
 
-      # - name: Install dependencies
-      #   run: npm ci
+      - name: Install locked dependencies
+        run: uv sync --locked
 
-      # - name: Lint
-      #   run: npm run lint
+      - name: Build source distribution and wheel
+        run: uv build
 
-      # - name: Run tests
-      #   run: npm test
+      - name: Run unit tests
+        run: uv run python -m unittest discover -s tests -v
 
-      # - name: Build
-      #   run: npm run build
+      - name: Validate demo traces
+        run: |
+          uv run cascade validate fixtures/failed-runs/research-handoff.jsonl
+          uv run cascade validate fixtures/successful-runs/review-verified.jsonl
+          uv run cascade validate fixtures/ambiguous-runs/unlinked-errors.jsonl
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Enable pnpm
+        run: corepack enable && corepack prepare pnpm@12.3.4 --activate
+
+      - name: Install Python tooling
+        run: python -m pip install --upgrade uv
+
+      - name: Install Python dependencies
+        run: uv sync --locked
+
+      - name: Install JavaScript dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint and build the frontend
+        run: |
+          pnpm lint
+          pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm --filter @cascade/web exec playwright install --with-deps chromium
+
+      - name: Run browser smoke test
+        run: pnpm test:e2e
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Check workspace
+        run: cargo check --workspace --locked
+
+      - name: Run Rust tests
+        run: cargo test --workspace --locked
