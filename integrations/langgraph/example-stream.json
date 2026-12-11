@@ -1,0 +1,20 @@
+{
+  "traceId": "langgraph-example",
+  "chunks": [
+    {
+      "type": "updates",
+      "ns": [],
+      "data": {
+        "planner": {"next": "researcher", "task": "find primary sources"},
+        "researcher": {"sources": ["source-a", "source-b"]}
+      }
+    },
+    {
+      "type": "updates",
+      "ns": ["subgraph:review"],
+      "data": {
+        "reviewer": {"approved": true}
+      }
+    }
+  ]
+}

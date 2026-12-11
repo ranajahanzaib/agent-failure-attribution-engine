@@ -1,0 +1,67 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cascade}
+      POSTGRES_USER: ${POSTGRES_USER:-cascade}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cascade-local-only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - cascade-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  analysis:
+    build:
+      context: .
+      dockerfile: services/analysis-engine/Dockerfile
+    environment:
+      OTEL_SERVICE_NAME: cascade-analysis
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    expose:
+      - "8000"
+    depends_on:
+      - otel-collector
+
+  trace-api:
+    build:
+      context: .
+      dockerfile: services/trace-api/Dockerfile
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-cascade}:${POSTGRES_PASSWORD:-cascade-local-only}@postgres:5432/${POSTGRES_DB:-cascade}
+      TRACE_API_BIND: 0.0.0.0:8080
+      OTEL_SERVICE_NAME: cascade-trace-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      otel-collector:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    environment:
+      ANALYSIS_SERVICE_URL: http://analysis:8000
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - analysis
+
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.147.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./infrastructure/otel-collector.yaml:/etc/otelcol/config.yaml:ro
+    ports:
+      - "127.0.0.1:4318:4318"
+
+volumes:
+  cascade-postgres:
